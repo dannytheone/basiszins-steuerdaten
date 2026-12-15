@@ -23,8 +23,17 @@ jobs:
           python3 scripts/readme_table.py
       - name: Änderungen committen
         run: |
-          if git diff --quiet; then echo "keine Änderung"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then
+            # GitHub schaltet Zeitpläne nach 60 Tagen ohne Commit ab: bei Stille alle 45 Tage einen leeren Commit
+            if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45*86400 )) ]; then
+              git commit --allow-empty -m "Keepalive ($(date -u +%F))"
+              git push
+            else
+              echo "keine Änderung"
+            fi
+            exit 0
+          fi
           git commit -am "Daten aktualisiert ($(date -u +%F))"
           git push
